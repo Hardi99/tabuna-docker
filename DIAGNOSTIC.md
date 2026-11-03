@@ -58,7 +58,7 @@ Preuve : App.jsx, ligne 5
 
 # PROBLEME N°6
 
-Syptôme : frontend a accès à DB
+Syptôme : frontend a accès à DB (getent affichait l'Ip de db avant/ maintenant il affiche rien)
 Cause : frontend  est sur le réseau backend qu'il n'appelle jamais
 Preuve : docker-compose.yml lignes 12-13, 43-46
 
