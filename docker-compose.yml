@@ -22,8 +22,6 @@ services:
       NODE_ENV: ${NODE_ENV}
       # Volontairement faux : ne doit pas être localhost en Docker
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-    ports:
-      - "3000:3000"
     depends_on:
       - db
     networks:
@@ -36,8 +34,6 @@ services:
     container_name: m2_frontend
     environment:
       - VITE_API_BASE_URL=${VITE_API_BASE_URL}
-    ports:
-      - "5173:5173"
     networks:
       - frontend
 
