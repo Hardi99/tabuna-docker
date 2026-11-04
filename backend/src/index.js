@@ -1,14 +1,19 @@
 import express from "express";
 import pg from "pg";
+import fs from "fs";
 
 const { Pool } = pg;
 
+const password = fs.readFileSync(process.env.POSTGRES_PASSWORD_FILE, "utf8").trim();
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Connexion DB (volontairement fragile selon DATABASE_URL fournie)
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL
+  host: "db",
+  port: 5432,
+  user: process.env.POSTGRES_USER,
+  password: password,
+  database: process.env.POSTGRES_DB,
 });
 
 app.get("/api/health", async (req, res) => {
@@ -26,5 +31,4 @@ app.get("/api/message", async (req, res) => {
 
 app.listen(port, () => {
   console.log(`API listening on port ${port}`);
-  console.log(`DATABASE_URL=${process.env.DATABASE_URL}`);
 });
