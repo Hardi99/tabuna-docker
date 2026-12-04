@@ -13,5 +13,5 @@ FROM base AS prod
 RUN npm install --omit=dev
 COPY . .
 USER node
-CMD ["npm", "run", "start"]
+CMD ["node", "src/index.js"]
 EXPOSE 3000
