@@ -12,7 +12,13 @@ services:
       - postgres_password
     networks:
       - backend
-    # Pas de healthcheck au départ (à ajouter)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 30s
+      timeout: 5s
+      start_period: 35s
+      start_interval: 3s
+      retries: 5
 
   backend:
     build:
@@ -26,12 +32,19 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - backend
     secrets:
       - postgres_password
-    # Pas de healthcheck au départ (à ajouter)
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider http://localhost:${API_PORT}/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 3s
 
   frontend:
     build:
@@ -50,8 +63,10 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - frontend
-      - backend
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
     networks:
       - frontend
       - backend
