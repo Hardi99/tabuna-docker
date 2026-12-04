@@ -78,6 +78,27 @@ m2_db       | 2026-11-03T07:45:33.602821273Z 2026-11-03 07:45:33.602 UTC [1] LOG
 
 docker-compose.yml lignes 27-28
 
+- Correction :
+  - `db` : healthcheck `pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}` → Postgres n'est « healthy » que lorsqu'il accepte réellement les connexions
+  - `backend` : `depends_on: db: condition: service_healthy` → le backend ne démarre qu'une fois la DB prête
+  - `backend` : healthcheck `wget --spider http://localhost:${API_PORT}/api/health` → vérifie l'API **et** sa connexion à la DB (la route fait un `SELECT 1`)
+  - `nginx` : `depends_on: backend: condition: service_healthy` → la porte d'entrée n'ouvre qu'une fois toute la chaîne prête
+- Vérification : `docker compose ps` affiche `m2_db (healthy)` puis `m2_backend (healthy)` ; dans les logs, « ready to accept connections » apparaît **avant** « API listening »
+
+| Service | Healthcheck | Démarre quand… | Pourquoi |
+|---|---|---|---|
+| `db` | `pg_isready` | immédiatement | Postgres doit accepter les connexions, pas juste être lancé |
+| `backend` | `wget --spider /api/health` | `db` est **healthy** | l'API teste la DB via `SELECT 1` : healthy = API **et** DB OK |
+| `frontend` | aucun | immédiatement | Vite n'a aucune dépendance |
+| `nginx` | aucun | `frontend` **started** + `backend` **healthy** | ne pas router vers une API pas encore prête |
+
+| Paramètre | Valeur | Rôle |
+|---|---|---|
+| `start_period` | 30-35 s | délai de grâce : les échecs pendant le démarrage ne comptent pas |
+| `start_interval` | 3 s | test rapproché pendant ce délai → passe vite à healthy |
+| `interval` | 30 s | ensuite, test toutes les 30 s pour ne pas surcharger |
+| `timeout` / `retries` | 5 s / 5 | « unhealthy » après 5 échecs consécutifs |
+
 # PROBLEME N°9
 
 - Symptôme : Fuite du postgres_password dans les logs
